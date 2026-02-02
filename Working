@@ -1,0 +1,33 @@
+local GuiService = game:GetService("GuiService")
+local CoreGui = game:GetService("CoreGui")
+
+-- Function to wipe all traces of the error state
+local function totalSilence()
+    -- 1. Clear the engine-level error (stops the dimming/flicker)
+    pcall(function()
+        GuiService:ClearError()
+    end)
+
+    -- 2. Target the specific dark overlay and prompts
+    local robloxGui = CoreGui:FindFirstChild("RobloxGui")
+    if robloxGui then
+        -- This is the specific part that causes the black/darkened screen
+        local cluster = robloxGui:FindFirstChild("ControlFrame") or robloxGui:FindFirstChild("PromptRoot")
+        if cluster then
+            for _, child in ipairs(cluster:GetChildren()) do
+                if child.Name == "ErrorPrompt" or child:IsA("Frame") then
+                    child.Visible = false
+                    child.Transparency = 1 -- Make it invisible even if it forces itself 'Visible'
+                end
+            end
+        end
+    end
+end
+
+-- Run it extremely fast to catch the flicker before it renders
+task.spawn(function()
+    -- Heartbeat runs every single frame, faster than task.wait()
+    game:GetService("RunService").Heartbeat:Connect(function()
+        totalSilence()
+    end)
+end)
